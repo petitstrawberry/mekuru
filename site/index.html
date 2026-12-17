@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>mekuru</title>
+  <meta name="description" content="Markdown で書いたスライドを PDF・HTML・PNG・PPTX に出力するコンパイラ。実行ファイル 1 つで動きます。">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <link rel="alternate" hreflang="en" href="en/">
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <span>mekuru</span>
+    <nav aria-label="メイン">
+      <a href="https://github.com/petitstrawberry/mekuru">GitHub</a>
+      <a href="https://github.com/petitstrawberry/mekuru/blob/main/docs/reference.md">リファレンス</a>
+      <a href="en/" lang="en">English</a>
+    </nav>
+  </header>
+</div>
+
+<main class="wrap">
+
+  <section class="hero">
+    <div class="bar" aria-hidden="true"></div>
+    <h1>mekuru</h1>
+    <p class="lede">
+      Markdown で書いたスライドを、PDF・HTML・PNG・PPTX に出力するコンパイラです。
+    </p>
+    <p class="sub">
+      単体の実行ファイルで動き、Node.js も Chromium も要りません。
+      フォントを同梱しているので、発表する環境によって見た目が変わることはありません。
+    </p>
+  </section>
+
+  <section aria-labelledby="tour">
+    <p class="demo-note" id="tour">
+      <span>下のスライドは mekuru で組みました。クリックか ← → キーで進みます。</span>
+      <a href="tour.html">別のタブで開く</a>
+    </p>
+    <iframe class="deck" src="tour.html" title="mekuru で作ったツアーのスライド" loading="lazy" allowfullscreen></iframe>
+    <p class="demo-links">
+      <a href="tour.pdf">PDF</a>
+      <a href="https://github.com/petitstrawberry/mekuru/blob/main/examples/tour.md">ソース（examples/tour.md）</a>
+      <a href="https://github.com/petitstrawberry/mekuru/blob/main/docs/tour.pdf">GitHub 上の PDF</a>
+    </p>
+  </section>
+
+  <section aria-labelledby="about">
+    <h2 id="about">できること</h2>
+    <dl class="facts">
+      <div>
+        <dt>出力</dt>
+        <dd>タグ付き PDF、そのまま発表できる HTML（画像を隣に置くか <code>--embed</code> で 1 ファイル）、PNG、SVG、編集できる PPTX</dd>
+      </div>
+      <div>
+        <dt>数式</dt>
+        <dd>LaTeX 記法を OpenType MATH フォントで組みます。数式ブロックには LaTeX のソースが代替テキストとして入ります</dd>
+      </div>
+      <div>
+        <dt>テーマ</dt>
+        <dd><code>default</code>・<code>plain</code>・<code>paper</code>・<code>dark</code>・<code>github</code>・<code>lab</code> の 6 つ。TOML で自分のテーマも書けます</dd>
+      </div>
+      <div>
+        <dt>検査</dt>
+        <dd>はみ出し、要素の重なり、未知の属性、文字のコントラスト不足を、ソースの位置を示して報告します</dd>
+      </div>
+      <div>
+        <dt>そのほか</dt>
+        <dd>コードの行強調、段階表示、図（canvas）、callout、段組み、画像の回り込み、参照の自動番号付け、日本語の行分割。WASM で部品を足せます</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="start" aria-labelledby="start">
+    <h2 id="start">はじめる</h2>
+    <p>Nix があれば、インストールせずに試せます。</p>
+<pre><span class="c"># 新しいデッキを作り、ブラウザで開く</span>
+nix run github:petitstrawberry/mekuru -- new talk.md
+nix run github:petitstrawberry/mekuru -- watch talk.md --html</pre>
+    <p>Cargo なら Rust 1.97 以降で入れられます。</p>
+<pre><span class="c"># インストール</span>
+cargo install --git https://github.com/petitstrawberry/mekuru
+
+<span class="c"># 書き出し</span>
+mekuru build talk.md       <span class="c"># talk.pdf, talk.html, talk.layout.json</span>
+mekuru build talk.md --png <span class="c"># png/talk-01-0.png, ...</span>
+mekuru check talk.md       <span class="c"># 診断だけを表示</span></pre>
+  </section>
+
+  <section aria-labelledby="docs">
+    <h2 id="docs">ドキュメント</h2>
+    <ul class="links">
+      <li><a href="https://github.com/petitstrawberry/mekuru#readme">README</a> <span class="desc">— インストールと Quick Start</span></li>
+      <li><a href="https://github.com/petitstrawberry/mekuru/blob/main/docs/reference.md">リファレンス</a> <span class="desc">— 書き方と設定の一覧</span></li>
+      <li><a href="tour.pdf">tour.pdf</a> <span class="desc">— 機能を 1 スライドずつ紹介するサンプル</span></li>
+      <li><a href="https://github.com/petitstrawberry/mekuru/tree/main/editors/vscode">VS Code 拡張</a> <span class="desc">— 色付け、補完、エラー表示</span></li>
+    </ul>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>mekuru — MIT / Apache-2.0</span>
+    <span><a href="https://github.com/petitstrawberry/mekuru">github.com/petitstrawberry/mekuru</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

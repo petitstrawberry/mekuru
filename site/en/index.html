@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>mekuru</title>
+  <meta name="description" content="A compiler from Markdown slides to PDF, HTML, PNG, and PPTX. Single binary, no Node.js or Chromium.">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="alternate" hreflang="ja" href="../">
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <span>mekuru</span>
+    <nav aria-label="Main">
+      <a href="https://github.com/petitstrawberry/mekuru">GitHub</a>
+      <a href="https://github.com/petitstrawberry/mekuru/blob/main/docs/reference.md">Reference</a>
+      <a href="../" lang="ja">日本語</a>
+    </nav>
+  </header>
+</div>
+
+<main class="wrap">
+
+  <section class="hero">
+    <div class="bar" aria-hidden="true"></div>
+    <h1>mekuru</h1>
+    <p class="lede">
+      A compiler that turns Markdown slides into PDF, HTML, PNG, and PPTX.
+    </p>
+    <p class="sub">
+      It runs as a single binary — no Node.js, no Chromium. Fonts are bundled,
+      so a deck looks the same on whatever machine you present it from.
+    </p>
+  </section>
+
+  <section aria-labelledby="tour">
+    <p class="demo-note" id="tour">
+      <span>The deck below was built with mekuru (in Japanese). Click or use ← → to move through it.</span>
+      <a href="../tour.html">Open in a new tab</a>
+    </p>
+    <iframe class="deck" src="../tour.html" title="A slide deck built with mekuru" loading="lazy" allowfullscreen></iframe>
+    <p class="demo-links">
+      <a href="../tour.pdf">PDF</a>
+      <a href="https://github.com/petitstrawberry/mekuru/blob/main/examples/tour.md">Source (examples/tour.md)</a>
+      <a href="https://github.com/petitstrawberry/mekuru/blob/main/docs/tour.pdf">PDF on GitHub</a>
+    </p>
+  </section>
+
+  <section aria-labelledby="about">
+    <h2 id="about">What it does</h2>
+    <dl class="facts">
+      <div>
+        <dt>Output</dt>
+        <dd>Tagged PDF, self-presenting HTML (images in a sibling folder, or one file with <code>--embed</code>), PNG, SVG, and editable PPTX</dd>
+      </div>
+      <div>
+        <dt>Math</dt>
+        <dd>LaTeX notation typeset with OpenType MATH fonts. Each math block carries its LaTeX source as alternate text in the PDF</dd>
+      </div>
+      <div>
+        <dt>Themes</dt>
+        <dd>Six built in: <code>default</code>, <code>plain</code>, <code>paper</code>, <code>dark</code>, <code>github</code>, and <code>lab</code>. Write your own in TOML</dd>
+      </div>
+      <div>
+        <dt>Checks</dt>
+        <dd>Overflow, overlapping elements, unknown attributes, and low-contrast text are reported with their position in the source</dd>
+      </div>
+      <div>
+        <dt>Also</dt>
+        <dd>Code line highlights, steps, canvas diagrams, callouts, columns, text wrapping around images, automatic reference numbering, Japanese line breaking. Extend it with WASM plugins</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="start" aria-labelledby="start">
+    <h2 id="start">Get started</h2>
+    <p>With Nix, you can try it without installing anything.</p>
+<pre><span class="c"># Create a new deck and open it in the browser</span>
+nix run github:petitstrawberry/mekuru -- new talk.md
+nix run github:petitstrawberry/mekuru -- watch talk.md --html</pre>
+    <p>Or install it with Cargo (Rust 1.97 or later).</p>
+<pre><span class="c"># Install</span>
+cargo install --git https://github.com/petitstrawberry/mekuru
+
+<span class="c"># Build</span>
+mekuru build talk.md       <span class="c"># talk.pdf, talk.html, talk.layout.json</span>
+mekuru build talk.md --png <span class="c"># png/talk-01-0.png, ...</span>
+mekuru check talk.md       <span class="c"># diagnostics only</span></pre>
+  </section>
+
+  <section aria-labelledby="docs">
+    <h2 id="docs">Documentation</h2>
+    <ul class="links">
+      <li><a href="https://github.com/petitstrawberry/mekuru#readme">README</a> <span class="desc">— installation and quick start</span></li>
+      <li><a href="https://github.com/petitstrawberry/mekuru/blob/main/docs/reference.md">Reference</a> <span class="desc">— syntax and configuration</span></li>
+      <li><a href="../tour.pdf">tour.pdf</a> <span class="desc">— a sample deck introducing the features, one slide at a time</span></li>
+      <li><a href="https://github.com/petitstrawberry/mekuru/tree/main/editors/vscode">VS Code extension</a> <span class="desc">— highlighting, completion, error display</span></li>
+    </ul>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>mekuru — MIT / Apache-2.0</span>
+    <span><a href="https://github.com/petitstrawberry/mekuru">github.com/petitstrawberry/mekuru</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

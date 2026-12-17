@@ -1,0 +1,217 @@
+/* mekuru.dev — 紙の色に合わせた、静かな一枚のページ */
+
+:root {
+  --bg: #fbf9f4;
+  --fg: #2a2622;
+  --muted: #6b645b;
+  --accent: #9a3b17;
+  --code-bg: #f1ece2;
+  --rule: #e2dbcd;
+  --serif: "Hiragino Mincho ProN", "Yu Mincho", YuMincho, "Noto Serif JP", "Noto Serif CJK JP", Georgia, "Times New Roman", serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Noto Sans Mono", monospace;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection { background: #ead9c7; }
+
+a {
+  color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+a:hover { text-decoration-thickness: 2px; }
+
+code, pre { font-family: var(--mono); }
+
+.wrap {
+  width: min(100% - 44px, 800px);
+  margin: 0 auto;
+}
+
+/* 上端 */
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 28px 0 0;
+  font-size: 0.88rem;
+}
+.top nav {
+  display: flex;
+  gap: 18px;
+  color: var(--muted);
+}
+.top nav a { color: var(--muted); text-decoration: none; }
+.top nav a:hover { color: var(--fg); text-decoration: underline; text-underline-offset: 0.2em; }
+
+/* 見出し */
+
+.hero { padding: 88px 0 64px; }
+
+.hero .bar {
+  width: 52px;
+  height: 4px;
+  background: var(--accent);
+  margin-bottom: 26px;
+}
+
+.hero h1 {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: clamp(3.4rem, 11vw, 5.6rem);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  margin: 0 0 28px;
+}
+
+.hero .lede {
+  font-size: 1.12rem;
+  max-width: 36em;
+  margin: 0 0 14px;
+}
+
+.hero .sub {
+  color: var(--muted);
+  max-width: 38em;
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+/* 節 */
+
+section { padding: 4px 0 72px; }
+
+h2 {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 1.28rem;
+  letter-spacing: 0.02em;
+  margin: 0 0 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--rule);
+}
+
+/* スライド */
+
+.demo-note {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 0.88rem;
+  margin: 0 0 10px;
+}
+.demo-note a { white-space: nowrap; }
+
+.deck {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--rule);
+  background: #16171a;
+}
+
+.demo-links {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin: 12px 0 0;
+  font-size: 0.88rem;
+}
+.demo-links a { color: var(--muted); }
+.demo-links a:hover { color: var(--accent); }
+
+/* できること */
+
+.facts {
+  margin: 0;
+  font-size: 0.95rem;
+}
+.facts > div {
+  display: grid;
+  grid-template-columns: 7.5em 1fr;
+  gap: 20px;
+  padding: 12px 0;
+  border-top: 1px solid var(--rule);
+}
+.facts > div:first-child { border-top: 0; padding-top: 0; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; }
+.facts code {
+  font-size: 0.86em;
+  background: var(--code-bg);
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+
+/* はじめる */
+
+.start p { margin: 0 0 16px; font-size: 0.95rem; }
+
+pre {
+  margin: 0 0 18px;
+  padding: 16px 18px;
+  background: var(--code-bg);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  font-size: 0.84rem;
+  line-height: 1.75;
+  overflow-x: auto;
+  color: var(--fg);
+}
+pre .c { color: var(--muted); }
+
+/* ドキュメント */
+
+.links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.95rem;
+}
+.links li {
+  padding: 10px 0;
+  border-top: 1px solid var(--rule);
+}
+.links li:first-child { border-top: 0; padding-top: 0; }
+.links .desc { color: var(--muted); }
+
+/* 下端 */
+
+footer {
+  padding: 24px 0 48px;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+footer .wrap {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px 24px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--rule);
+  padding-top: 18px;
+}
+
+@media (max-width: 600px) {
+  .hero { padding: 60px 0 48px; }
+  section { padding-bottom: 56px; }
+  .facts > div { grid-template-columns: 1fr; gap: 0; }
+  .facts dt { font-size: 0.85rem; }
+}
