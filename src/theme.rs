@@ -507,15 +507,16 @@ impl<'a> Builder<'a> {
         check_attrs(self.diags, &b.attrs, b.span, "a heading", &[], &[]);
         self.skip = 1;
         let st = Style { color: self.t.on_accent(), ..self.style(self.t.heading_font, self.t.body) };
+        // 70px high around one line, and higher by the lines after it.
+        let pad = ((70.0 - st.size * 1.25) / 2.0).max(10.0);
         let mut n = self.text_node(Role::Heading(*level), text, st, TextAlign::Left, 1.25, b);
         let (key, op) = (n.key.take(), std::mem::replace(&mut n.op, Timeline::constant()));
         let mut band = Node::new(Role::Group, Kind::Layer { h: Align::Stretch, v: Align::Center })
             .fill(self.t.accent)
-            .pad(Edges { top: 10.0, right: 28.0, bottom: 10.0, left: 28.0 })
+            .pad(Edges { top: pad, right: 28.0, bottom: pad, left: 28.0 })
             .span(b.span)
             .key(key)
             .op(op);
-        band.frame.h = Some(70.0);
         band.children.push(n);
         Some(band)
     }
@@ -1103,9 +1104,9 @@ impl<'a> Builder<'a> {
                     let bg = if self.on_accent { None } else { Some(self.t.inline_code_bg.unwrap_or(self.t.code_bg.mix(self.t.rule, 0.6))) };
                     out.push(Run::new(t.clone(), Style { font: FontId::Mono, size: st.size * 0.88, bg, ..st.clone() }));
                 }
-                Inline::Ref { num, .. } => {
+                Inline::Ref(cites) => {
                     // Lowered `[n]`, joined to the word before it.
-                    let t = if *num == 0 { "\u{2060}[?]".to_string() } else { format!("\u{2060}[{num}]") };
+                    let t = format!("\u{2060}{}", crate::sem::cite_text(cites));
                     out.push(Run::new(t, Style { size: st.size * 0.62, rise: -st.size * 0.12, bg: None, underline: false, strike: false, ..st.clone() }));
                 }
                 Inline::Link(c, url) => {

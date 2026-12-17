@@ -202,8 +202,8 @@ pub fn parse(src: &SourceFile, diags: &mut Diags) -> Deck {
 // ---------------------------------------------------------------------------
 // References
 //
-// `[^label]` cites; `[^label]: text` on a line of its own defines, anywhere in
-// the deck. Numbers follow the order of first citation across the deck, and
+// `[^label]` cites, `[^a,b]` several at once; `[^label]: text` on a line of its
+// own defines, anywhere in the deck. Numbers follow the order of first citation across the deck, and
 // every slide that cites a reference lists it at its foot.
 
 struct RefDef {
@@ -242,7 +242,9 @@ fn take_ref_defs<'a>(lines: &[Line<'a>], defs: &mut Vec<RefDef>, src: &SourceFil
         } else if let Some((label, at, text)) = ref_def_line(t) {
             let toff = l.off + (l.text.len() - t.len()) + at;
             let text = parse_inlines(text, toff, diags);
-            if let Some(prev) = defs.iter().find(|d| d.label == label) {
+            if label.contains(',') {
+                diags.error(l.span(), format!("the label `{label}` has a comma")).hint("`[^a,b]` cites `a` and `b`; give each a definition of its own");
+            } else if let Some(prev) = defs.iter().find(|d| d.label == label) {
                 let first = src.line_of(prev.span.start);
                 diags.error(l.span(), format!("reference `{label}` is defined twice")).hint(format!("the first definition is on line {}", first + 1));
             } else {
@@ -261,7 +263,8 @@ fn number_refs(deck: &mut Deck, mut defs: Vec<RefDef>, diags: &mut Diags) {
     for slide in &mut deck.slides {
         let mut here: Vec<usize> = Vec::new();
         let mut visit = |i: &mut Inline| {
-            if let Inline::Ref { label, span, num } = i {
+            let Inline::Ref(cites) = i else { return };
+            for Cite { label, span, num } in cites {
                 match defs.iter().position(|d| d.label == *label) {
                     Some(k) => {
                         defs[k].used = true;
@@ -402,7 +405,7 @@ fn parse_blocks(lines: &[Line], diags: &mut Diags, ctx: Ctx) -> Vec<Block> {
         after_blank = false;
 
         // Raw HTML
-        if t.starts_with('<') && t[1..].starts_with(|c: char| c.is_ascii_alphabetic() || c == '/') {
+        if br_tag(t).is_none() && t.starts_with('<') && t[1..].starts_with(|c: char| c.is_ascii_alphabetic() || c == '/') {
             diags.error(l.span(), "raw HTML is not accepted").hint("HTML would only work in the HTML output; use a component or `::: ` block instead");
             i = skip_html(lines, i);
             continue;
@@ -833,14 +836,10 @@ fn join_soft_break(acc: &mut Inlines, next: &Inlines) {
     acc.push(Inline::SoftBreak(if cjk(prev_c) || cjk(next_c) { String::new() } else { " ".into() }));
 }
 
-pub fn is_cjk(c: char) -> bool {
-    matches!(c as u32, 0x3000..=0x30FF | 0x3400..=0x4DBF | 0x4E00..=0x9FFF | 0xF900..=0xFAFF | 0xFF00..=0xFFEF)
-}
-
 fn last_char(inl: &Inlines) -> Option<char> {
     match inl.last()? {
         Inline::Text(t) | Inline::Code(t) => t.chars().last(),
-        Inline::Math { .. } | Inline::Ref { .. } => Some('x'),
+        Inline::Math { .. } | Inline::Ref(_) => Some('x'),
         Inline::SoftBreak(_) | Inline::HardBreak => None,
         Inline::Strong(c) | Inline::Emph(c) | Inline::Strike(c) | Inline::Span(c, _) | Inline::Link(c, _) => last_char(c),
     }
@@ -849,7 +848,7 @@ fn last_char(inl: &Inlines) -> Option<char> {
 fn first_char(inl: &Inlines) -> Option<char> {
     match inl.first()? {
         Inline::Text(t) | Inline::Code(t) => t.chars().next(),
-        Inline::Math { .. } | Inline::Ref { .. } => Some('x'),
+        Inline::Math { .. } | Inline::Ref(_) => Some('x'),
         Inline::SoftBreak(_) | Inline::HardBreak => None,
         Inline::Strong(c) | Inline::Emph(c) | Inline::Strike(c) | Inline::Span(c, _) | Inline::Link(c, _) => first_char(c),
     }
@@ -1138,6 +1137,15 @@ pub fn parse_inlines(s: &str, off: usize, diags: &mut Diags) -> Inlines {
                 continue;
             }
         }
+        if let Some(n) = br_tag(&s[i..]) {
+            // The spaces around it are the source's, not the line's.
+            buf.truncate(buf.trim_end().len());
+            flush(&mut buf, &mut out);
+            out.push(Inline::HardBreak);
+            let rest = &s[i + n..];
+            i = s.len() - rest.trim_start().len();
+            continue;
+        }
         if c == b'$' {
             if let Some((a, z, next)) = find_math(s, i) {
                 flush(&mut buf, &mut out);
@@ -1188,9 +1196,15 @@ pub fn parse_inlines(s: &str, off: usize, diags: &mut Diags) -> Inlines {
         if c == b'[' && s[i..].starts_with("[^") {
             if let Some(len) = s[i + 2..].find(']') {
                 let label = &s[i + 2..i + 2 + len];
-                if !label.is_empty() && !label.contains(char::is_whitespace) {
+                if let Some(labels) = cite_labels(label) {
                     flush(&mut buf, &mut out);
-                    out.push(Inline::Ref { label: label.to_string(), span: Span::new(off + i, off + i + 2 + len + 1), num: 0 });
+                    let whole = Span::new(off + i, off + i + 2 + len + 1);
+                    let one = labels.len() == 1;
+                    let cites = labels.into_iter().map(|(at, l)| {
+                        let s = off + i + 2 + at;
+                        Cite { label: l.to_string(), span: if one { whole } else { Span::new(s, s + l.len()) }, num: 0 }
+                    });
+                    out.push(Inline::Ref(cites.collect()));
                     i += 2 + len + 1;
                     continue;
                 }
@@ -1229,6 +1243,34 @@ pub fn parse_inlines(s: &str, off: usize, diags: &mut Diags) -> Inlines {
     }
     flush(&mut buf, &mut out);
     out
+}
+
+/// The length of the `<br>` (or `<br/>`, `<br />`) that `s` starts with: a
+/// line break, the one HTML tag there is.
+pub(crate) fn br_tag(s: &str) -> Option<usize> {
+    let rest = s.strip_prefix('<')?;
+    if !rest.get(..2)?.eq_ignore_ascii_case("br") {
+        return None;
+    }
+    let tail = rest[2..].trim_start_matches(' ');
+    let tail = tail.strip_prefix('/').unwrap_or(tail).strip_prefix('>')?;
+    Some(s.len() - tail.len())
+}
+
+/// The labels in `[^...]`, each with its place: one, or several with commas
+/// between them. None when it is not a citation.
+pub(crate) fn cite_labels(s: &str) -> Option<Vec<(usize, &str)>> {
+    let mut at = 0;
+    let mut out = Vec::new();
+    for part in s.split(',') {
+        let label = part.trim();
+        if label.is_empty() || label.contains(char::is_whitespace) {
+            return None;
+        }
+        out.push((at + part.len() - part.trim_start().len(), label));
+        at += part.len() + 1;
+    }
+    Some(out)
 }
 
 /// `$...$` (pandoc's rules: no space inside the dollars, no digit right
@@ -1421,6 +1463,45 @@ mod tests {
         let listed: Vec<usize> = deck.slides[1].refs.iter().map(|r| r.0).collect();
         assert_eq!(listed, vec![1, 3]);
         assert_eq!(plain_text(&deck.slides[1].refs[1].1), "Z");
+    }
+
+    /// `[^a,b]` cites several at once: in order, three or more in a row as a range.
+    #[test]
+    fn refs_cited_together() {
+        let defs = "[^a]: A\n[^b]: B\n[^c]: C\n[^d]: D\n[^e]: E\n[^f]: F\n";
+        let src = SourceFile::new("t.md", format!("x[^a,b,c,d]\n\ny[^f, b,e]\n\nz[^c,a,b,f,a]\n\n{defs}"));
+        let mut d = Diags::default();
+        let deck = parse(&src, &mut d);
+        assert!(!d.has_errors());
+        let shown: Vec<String> = deck.slides[0].blocks.iter().map(text).collect();
+        assert_eq!(shown, ["x[1-4]", "y[2,5,6]", "z[1-3,5]"]);
+        assert_eq!(deck.slides[0].refs.len(), 6);
+        // No line breaks inside the brackets.
+        assert!(shown.iter().all(|t| unicode_linebreak::linebreaks(t).all(|(at, _)| at == t.len())));
+
+        // Each undefined label is an error of its own; a label has no comma.
+        for (body, errors) in [("x[^a,q,r]\n\n[^a]: A\n", 2), ("x[^a]\n\n[^a]: A\n[^a,b]: B\n", 1)] {
+            let mut d = Diags::default();
+            parse(&SourceFile::new("t.md", body), &mut d);
+            assert_eq!(d.list.iter().filter(|d| d.severity == crate::source::Severity::Error).count(), errors, "{body}");
+        }
+    }
+
+    /// `<br>` breaks a line anywhere in text, a heading's too; as one line
+    /// of text it is a space, or nothing in Japanese. Other HTML is an error.
+    #[test]
+    fn br_breaks_a_line() {
+        let mut d = Diags::default();
+        let inl = parse_inlines("長い題を <br> ここで", 0, &mut d);
+        assert!(matches!(&inl[..], [Inline::Text(a), Inline::HardBreak, Inline::Text(b)] if a == "長い題を" && b == "ここで"), "{inl:?}");
+        assert_eq!(plain_text(&inl), "長い題をここで");
+        assert_eq!(plain_text(&parse_inlines("**one**<BR />two", 0, &mut d)), "one two");
+        assert_eq!(plain_text(&parse_inlines("`<br>` \\<br>", 0, &mut d)), "<br> <br>");
+        for (body, ok) in [("# a<br>b\n", true), ("<br>a\n", true), ("<b>a</b>\n", false)] {
+            let mut d = Diags::default();
+            parse(&SourceFile::new("t.md", body), &mut d);
+            assert_eq!(!d.has_errors(), ok, "{body}");
+        }
     }
 
     /// `~~...~~` strikes through what is in it, which is itself parsed;

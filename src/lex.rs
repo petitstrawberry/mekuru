@@ -6,7 +6,7 @@
 //! slide break is, where attributes may stand), and it is forgiving: it runs
 //! on every keystroke, on text that is half typed.
 
-use crate::parse::{fence_open, heading_level, list_marker, looks_like_attrs, matching_brace, trailing_attrs_open};
+use crate::parse::{cite_labels, fence_open, heading_level, list_marker, looks_like_attrs, matching_brace, trailing_attrs_open};
 use crate::theme;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -509,8 +509,7 @@ fn inline(l: &str, from: usize, trailing: Option<usize>, out: &mut Out) -> bool 
             }
             b'[' if b.get(i + 1) == Some(&b'^') => {
                 if let Some(e) = find(i + 2, "]") {
-                    let label = &l[i + 2..e];
-                    if !label.is_empty() && !label.contains(char::is_whitespace) {
+                    if cite_labels(&l[i + 2..e]).is_some() {
                         out.push(i, e + 1, Kind::Reference);
                         i = e + 1;
                         continue;
@@ -622,6 +621,7 @@ mod tests {
         has(&t, ".mark", AttrFlag);
         has(&t, ".step", AttrFlag);
         has(&t, "[^a]", Reference);
+        has(&lexed("本文[^a, b] と\n"), "[^a, b]", Reference);
         has(&t, "$e^{i\\pi}$", Math);
         has(&t, "*強調*", Emphasis);
         has(&t, "~~消し~~", Strike);
