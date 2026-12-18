@@ -443,15 +443,21 @@ fn fnv1a(bytes: &[u8]) -> u64 {
     bytes.iter().fold(0xcbf2_9ce4_8422_2325, |h, &b| (h ^ b as u64).wrapping_mul(0x0100_0000_01b3))
 }
 
-/// The picture for readers without SVG, at twice the size it is drawn.
-fn svg_to_png(tree: &usvg::Tree, r: Rect) -> Result<Vec<u8>, String> {
-    let scale = (2.0f32).min(4096.0 / r.w.max(r.h).max(1.0));
-    let (w, h) = (((r.w * scale).round() as u32).max(1), ((r.h * scale).round() as u32).max(1));
+/// A tree as PNG pixels, `w` × `h` of them: the tree scaled to that size.
+/// Shared with the command's PNG output, which rasterises its SVG frames.
+pub fn tree_png(tree: &usvg::Tree, w: u32, h: u32) -> Result<Vec<u8>, String> {
     let mut pix = resvg::tiny_skia::Pixmap::new(w, h).ok_or("empty picture")?;
     let ts = tree.size();
     let t = resvg::tiny_skia::Transform::from_scale(w as f32 / ts.width(), h as f32 / ts.height());
     resvg::render(tree, t, &mut pix.as_mut());
     pix.encode_png().map_err(|e| e.to_string())
+}
+
+/// The picture for readers without SVG, at twice the size it is drawn.
+fn svg_to_png(tree: &usvg::Tree, r: Rect) -> Result<Vec<u8>, String> {
+    let scale = (2.0f32).min(4096.0 / r.w.max(r.h).max(1.0));
+    let (w, h) = (((r.w * scale).round() as u32).max(1), ((r.h * scale).round() as u32).max(1));
+    tree_png(tree, w, h)
 }
 
 fn webp_to_png(bytes: &[u8]) -> Result<Vec<u8>, String> {
