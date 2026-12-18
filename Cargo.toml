@@ -2,7 +2,10 @@
 name = "mekuru"
 version = "0.1.0"
 edition = "2024"
+description = "Slide compiler."
+homepage = "https://mekuru.dev"
 license = "MIT OR Apache-2.0"
+repository = "https://github.com/petitstrawberry/mekuru"
 rust-version = "1.97"
 
 [features]
@@ -42,3 +45,8 @@ tokio = { version = "1.51", optional = true, default-features = false, features 
 # No JIT on iOS: plugins run in wasmtime's interpreter, Pulley.
 [target.'cfg(any(target_os = "ios", target_os = "tvos", target_os = "visionos"))'.dependencies]
 wasmtime = { version = "51.0.1", optional = true, default-features = false, features = ["pulley"] }
+
+# The profile that 'dist' will build with
+[profile.dist]
+inherits = "release"
+lto = "thin"

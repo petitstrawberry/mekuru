@@ -77,11 +77,24 @@
 
   <section class="start" aria-labelledby="start">
     <h2 id="start">Get started</h2>
+    <p>On macOS, install it with Homebrew:</p>
+<pre><span class="c"># Install</span>
+brew install petitstrawberry/tap/mekuru</pre>
+    <p>On Linux and Windows, download an archive from GitHub Releases, unpack it, and put the executable inside into a directory on your PATH.</p>
+    <ul>
+      <li>Linux (x86_64): <a href="https://github.com/petitstrawberry/mekuru/releases/latest/download/mekuru-x86_64-unknown-linux-musl.tar.xz">mekuru-x86_64-unknown-linux-musl.tar.xz</a></li>
+      <li>Linux (aarch64): <a href="https://github.com/petitstrawberry/mekuru/releases/latest/download/mekuru-aarch64-unknown-linux-musl.tar.xz">mekuru-aarch64-unknown-linux-musl.tar.xz</a></li>
+      <li>Windows (x86_64): <a href="https://github.com/petitstrawberry/mekuru/releases/latest/download/mekuru-x86_64-pc-windows-msvc.zip">mekuru-x86_64-pc-windows-msvc.zip</a></li>
+    </ul>
+<pre><span class="c"># Example: Linux (x86_64). Put the unpacked mekuru somewhere on your PATH</span>
+tar -xJf mekuru-x86_64-unknown-linux-musl.tar.xz</pre>
+    <p>On Windows, unpack the zip and put <code>mekuru.exe</code> into a directory on your PATH. If you use a macOS archive directly (<code>mekuru-aarch64-apple-darwin.tar.xz</code> / <code>mekuru-x86_64-apple-darwin.tar.xz</code>), the freshly downloaded executable may not run as-is; remove its quarantine attribute first:</p>
+<pre>xattr -d com.apple.quarantine mekuru</pre>
     <p>With Nix, you can try it without installing anything.</p>
 <pre><span class="c"># Create a new deck and open it in the browser</span>
 nix run github:petitstrawberry/mekuru -- new talk.md
 nix run github:petitstrawberry/mekuru -- watch talk.md --html</pre>
-    <p>Or install it with Cargo (Rust 1.97 or later).</p>
+    <p>Or, for development, install it with Cargo (Rust 1.97 or later).</p>
 <pre><span class="c"># Install</span>
 cargo install --git https://github.com/petitstrawberry/mekuru
 

@@ -17,11 +17,6 @@
             version = manifest.version;
             src = pkgs.lib.cleanSource ./.;
             cargoLock.lockFile = ./Cargo.lock;
-            nativeBuildInputs = [ pkgs.makeWrapper ];
-            # PNG output shells out to rsvg-convert.
-            postInstall = ''
-              wrapProgram $out/bin/mekuru --prefix PATH : ${pkgs.lib.makeBinPath [ pkgs.librsvg ]}
-            '';
             meta = {
               mainProgram = "mekuru";
               license = with pkgs.lib.licenses; [ mit asl20 ];
@@ -41,7 +36,7 @@
         default = pkgs.mkShell {
           inputsFrom = [ self.packages.${pkgs.stdenv.hostPlatform.system}.default ];
           # lld links and wasm-tools wraps the example plugins (examples/plugins/build.sh).
-          packages = with pkgs; [ rustfmt clippy rust-analyzer librsvg poppler-utils wasm-tools lld ];
+          packages = with pkgs; [ rustfmt clippy rust-analyzer poppler-utils wasm-tools lld ];
         };
       });
     };

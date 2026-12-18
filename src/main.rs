@@ -5,7 +5,7 @@
 mod lsp;
 mod watch;
 
-use mekuru::{Format, Options, Search, Session, out_svg, project, source, theme, theme_file};
+use mekuru::{Format, Options, Search, Session, out_pptx, out_svg, project, source, theme, theme_file};
 use std::io::IsTerminal;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -274,6 +274,25 @@ fn compile(args: &Args, live: bool) -> Outcome {
     compile_in(&mut s, args, live)
 }
 
+/// One frame's SVG as PNG bytes, at the SVG's own size. A frame is
+/// self-contained — glyphs are outlines in its `<defs>` and pictures are
+/// `data:` URIs — so it needs no font and reads no file: a non-`data:` image
+/// href is dropped, never followed.
+fn svg_frame_png(svg: &str) -> Result<Vec<u8>, String> {
+    let opt = usvg::Options {
+        resources_dir: None,
+        image_href_resolver: usvg::ImageHrefResolver {
+            resolve_data: usvg::ImageHrefResolver::default_data_resolver(),
+            resolve_string: Box::new(|_, _| None),
+        },
+        ..Default::default()
+    };
+    let tree = usvg::Tree::from_data(svg.as_bytes(), &opt).map_err(|e| format!("cannot read its SVG: {e}"))?;
+    let size = tree.size();
+    let (w, h) = ((size.width().round() as u32).max(1), (size.height().round() as u32).max(1));
+    out_pptx::tree_png(&tree, w, h)
+}
+
 /// Builds the deck and writes what it asked for (`live`: the HTML reloads
 /// itself under `mekuru watch`).
 fn compile_in(session: &mut Session, args: &Args, live: bool) -> Outcome {
@@ -288,7 +307,7 @@ fn compile_in(session: &mut Session, args: &Args, live: bool) -> Outcome {
                 "html" => Format::Html,
                 "json" => Format::Json,
                 "pptx" => Format::Pptx,
-                // PNG is drawn from the SVG by rsvg-convert.
+                // PNG is drawn from the SVG, in-process.
                 "svg" | "png" => Format::Svg,
                 _ => unreachable!(),
             })
@@ -366,13 +385,17 @@ fn compile_in(session: &mut Session, args: &Args, live: bool) -> Outcome {
                                     break;
                                 }
                             } else {
-                                let tmp = std::env::temp_dir().join(format!("mekuru-{}-{base}.svg", std::process::id()));
-                                let ok = std::fs::write(&tmp, &fr.svg).is_ok()
-                                    && std::process::Command::new("rsvg-convert").arg("-o").arg(dir.join(format!("{base}.png"))).arg(&tmp).status().is_ok_and(|s| s.success());
-                                let _ = std::fs::remove_file(&tmp);
-                                if !ok {
-                                    failed.push("error: png: rendering needs `rsvg-convert` on PATH".into());
-                                    break;
+                                match svg_frame_png(&fr.svg) {
+                                    Ok(png) => {
+                                        if let Err(e) = std::fs::write(dir.join(format!("{base}.png")), &png) {
+                                            failed.push(format!("error: cannot write {}: {e}", dir.join(format!("{base}.png")).display()));
+                                            break;
+                                        }
+                                    }
+                                    Err(e) => {
+                                        failed.push(format!("error: png: {base}: {e}"));
+                                        break;
+                                    }
                                 }
                             }
                         }
@@ -571,4 +594,25 @@ mod tests {
         assert!(code[1] >= fig[1] + fig[3], "the wide code goes below it: {code:?} {fig:?}");
         assert!(code[2] > 1000.0, "and takes the full width again: {code:?}");
         let _ = std::fs::remove_dir_all(&dir);
-    }}
+    }
+
+    /// PNG output is the frame rasterised in-process at its own size: the
+    /// PNG signature and the IHDR size are enough to say so.
+    #[test]
+    fn png_output_is_a_png_at_the_canvas_size() {
+        let dir = std::env::temp_dir().join(format!("mekuru-png-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::copy(Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/bench.png"), dir.join("b.png")).unwrap();
+        let input = dir.join("deck.md");
+        std::fs::write(&input, "---\nmekuru: 1\n---\n\n## 見出し\n\ntext\n\n![](b.png){width=0.3}\n").unwrap();
+        let a = Args { cmd: "build".into(), input, out: Some(dir.join("out")), formats: vec!["png".into()], handout: false, force: false, strict: false, port: 0, theme: None, embed: false };
+        let o = compile(&a, false);
+        assert!(o.log.contains("0 error(s), 0 warning(s)"), "{}", o.log);
+        let png = std::fs::read(dir.join("out/png/deck-01-0.png")).unwrap();
+        assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"), "a PNG");
+        let size = |at: usize| u32::from_be_bytes(png[at..at + 4].try_into().unwrap());
+        assert_eq!((size(16), size(20)), (1280, 720), "the default canvas, the SVG's own size");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
