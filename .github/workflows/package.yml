@@ -1,0 +1,161 @@
+# Builds Linux packages (.deb and .rpm) from the musl binaries and
+# uploads them to the GitHub Release for the tag.
+#
+# cargo-dist (release.yml) publishes the release archives; this workflow
+# runs alongside it on the same tag and attaches .deb/.rpm packages built
+# with cargo-deb / cargo-generate-rpm from the metadata in Cargo.toml
+# ([package.metadata.deb] / [package.metadata.generate-rpm]).
+#
+# It can also be dispatched manually with an existing tag (e.g. to
+# produce packages for an older release retroactively); in that case the
+# workflow file itself runs from the default branch, but the source is
+# checked out at the given tag.
+
+name: Packages
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to build packages for, e.g. v0.1.0"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: packages-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  packages:
+    name: packages (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-musl
+            runner: ubuntu-24.04
+          # Native ARM runner: building aarch64-unknown-linux-musl on
+          # aarch64 avoids cross-linker/sysroot setup for the musl target.
+          - target: aarch64-unknown-linux-musl
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          # For workflow_dispatch this checks out the tagged source (so
+          # Cargo.toml version/metadata match the release tag); for a
+          # push event github.ref_name is the pushed tag.
+          ref: ${{ inputs.tag || github.ref_name }}
+          persist-credentials: false
+
+      - name: Determine release tag
+        id: tag
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          if [ -n "$INPUT_TAG" ]; then
+            echo "TAG=$INPUT_TAG" >> "$GITHUB_ENV"
+          else
+            echo "TAG=$GITHUB_REF_NAME" >> "$GITHUB_ENV"
+          fi
+
+      # Pinned to match rust-toolchain.toml (channel = "1.97.0").
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.97.0"
+          targets: ${{ matrix.target }}
+
+      - name: Install musl-tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y musl-tools
+
+      # Prebuilt binaries where available. cargo-generate-rpm is not in
+      # the action's supported-tools list, and the default cargo-binstall
+      # fallback is subject to GitHub API rate limits, so force the
+      # cargo-install fallback (source build) when no prebuilt exists.
+      # (Manual equivalent: cargo install --locked cargo-deb cargo-generate-rpm)
+      - name: Install cargo-deb and cargo-generate-rpm
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deb cargo-generate-rpm
+          fallback: cargo-install
+
+      - name: Build binary
+        # musl-tools provides musl-gcc, but cc-rs looks for
+        # <triple>-gcc; point it (and the linker) at musl-gcc.
+        env:
+          CC_x86_64_unknown_linux_musl: musl-gcc
+          CC_aarch64_unknown_linux_musl: musl-gcc
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER: musl-gcc
+          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER: musl-gcc
+        run: cargo build --release --locked --target ${{ matrix.target }}
+
+      # cargo-deb strips its packaged copy and cargo-generate-rpm does
+      # not strip at all (and never builds), so strip the built binary
+      # once here, before either packaging tool runs.
+      - name: Strip binary
+        run: strip target/${{ matrix.target }}/release/mekuru
+
+      # --no-build packages the binary built above instead of rebuilding.
+      # --target makes cargo-deb rewrite the "target/release/..." asset
+      # prefix from Cargo.toml to target/<triple>/release/... (and pick
+      # the matching Debian architecture), exactly as a cross build
+      # would. Output: target/debian/*.deb
+      - name: Build .deb package
+        run: cargo deb --target ${{ matrix.target }} --no-build --locked
+
+      # cargo-generate-rpm likewise never builds and has no --locked
+      # flag; --target rewrites the asset source prefix to
+      # target/<triple>/release/... as above.
+      # Output: target/<triple>/generate-rpm/*.rpm
+      - name: Build .rpm package
+        run: cargo generate-rpm --target ${{ matrix.target }}
+
+      - name: Collect packages
+        run: |
+          mkdir -p dist-packages
+          cp -v target/debian/*.deb dist-packages/
+          cp -v target/${{ matrix.target }}/generate-rpm/*.rpm dist-packages/
+          ls -lh dist-packages
+
+      - name: Upload packages as workflow artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: packages-${{ matrix.target }}
+          path: dist-packages/
+
+      # cargo-dist's release workflow runs in parallel on the same tag,
+      # and its host job creates the GitHub Release (early in that job,
+      # before uploading the dist archives). Wait for the release to
+      # exist before uploading; creating it ourselves is only a
+      # fallback (for manual dispatch the release already exists).
+      - name: Upload packages to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for i in $(seq 1 30); do
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break
+            sleep 20
+          done
+
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            # No --target: the tag already exists in the repository in
+            # both trigger modes, so create the release for that tag.
+            # || true tolerates losing a race with cargo-dist creating
+            # the release in the meantime; existence is re-checked below.
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG" --notes "mekuru $TAG" || true
+          fi
+
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::GitHub Release $TAG does not exist and could not be created"
+            exit 1
+          fi
+
+          gh release upload "$TAG" dist-packages/* --repo "$GITHUB_REPOSITORY" --clobber

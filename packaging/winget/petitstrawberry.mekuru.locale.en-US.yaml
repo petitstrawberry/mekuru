@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.12.0.schema.json
+
+PackageIdentifier: petitstrawberry.mekuru
+PackageVersion: 0.1.0
+PackageLocale: en-US
+Publisher: petitstrawberry
+PublisherUrl: https://github.com/petitstrawberry
+PackageName: mekuru
+PackageUrl: https://mekuru.dev
+License: MIT OR Apache-2.0
+LicenseUrl: https://github.com/petitstrawberry/mekuru
+ShortDescription: Slide compiler.
+Description: |-
+  mekuru compiles slides written in Markdown to PDF, HTML, PNG, PPTX, and
+  more. It runs as a single executable and requires neither Node.js nor a
+  browser engine such as Chromium to build or present a deck.
+Moniker: mekuru
+Tags:
+- slides
+- compiler
+- presentation
+- markdown
+ManifestType: defaultLocale
+ManifestVersion: 1.12.0
