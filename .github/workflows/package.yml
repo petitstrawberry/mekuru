@@ -156,7 +156,13 @@ jobs:
           mkdir -p dist-packages
           cp -v target/debian/*.deb dist-packages/
           cp -v target/${{ matrix.target }}/generate-rpm/*.rpm dist-packages/
-          ls -lh dist-packages
+          # A .sha256 beside each package, in the same form as
+          # cargo-dist's ("<hash> *<file>"), for the release notes table.
+          cd dist-packages
+          for f in *.deb *.rpm; do
+            sha256sum --binary "$f" > "$f.sha256"
+          done
+          ls -lh
 
       - name: Upload packages as workflow artifacts
         uses: actions/upload-artifact@v7
@@ -164,31 +170,75 @@ jobs:
           name: packages-${{ matrix.target }}
           path: dist-packages/
 
-      # cargo-dist's release workflow runs in parallel on the same tag,
-      # and its host job creates the GitHub Release (early in that job,
-      # before uploading the dist archives). Wait for the release to
-      # exist before uploading; creating it ourselves is only a
-      # fallback (for manual dispatch the release already exists).
+      # cargo-dist's release workflow runs in parallel on the same tag;
+      # its host job creates the GitHub Release, with the release notes
+      # and its download table, only after every archive is built. Never
+      # create the release here: cargo-dist's `gh release create` would
+      # then fail and the release would have no notes. Wait for it
+      # instead (up to an hour; for manual dispatch it already exists).
       - name: Upload packages to GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          for i in $(seq 1 30); do
+          for _ in $(seq 1 120); do
             gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break
-            sleep 20
+            sleep 30
           done
 
           if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            # No --target: the tag already exists in the repository in
-            # both trigger modes, so create the release for that tag.
-            # || true tolerates losing a race with cargo-dist creating
-            # the release in the meantime; existence is re-checked below.
-            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG" --notes "mekuru $TAG" || true
-          fi
-
-          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "::error::GitHub Release $TAG does not exist and could not be created"
+            echo "::error::GitHub Release $TAG does not exist; did cargo-dist's release workflow fail?"
             exit 1
           fi
 
           gh release upload "$TAG" dist-packages/* --repo "$GITHUB_REPOSITORY" --clobber
+
+  # cargo-dist writes the "Download" table in the release notes from its
+  # own archives only. Add a row for each .deb/.rpm, once both package
+  # jobs have uploaded (one job, so the two never edit the notes at the
+  # same time). A file already in the table is left alone, so running
+  # this again for the same tag changes nothing.
+  release-notes:
+    needs: packages
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Add packages to the release notes table
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          base="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG"
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body -q .body > notes.md
+
+          rows=""
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' > assets.txt
+          # .deb before .rpm, x64 before ARM64 in each (amd64 < arm64,
+          # but x86_64 > aarch64, hence the reverse sort for .rpm).
+          for name in $(grep '\.deb$' assets.txt | sort) $(grep '\.rpm$' assets.txt | sort -r); do
+            if grep -qF "[$name]" notes.md; then
+              continue
+            fi
+            case "$name" in
+              *_amd64.deb)   platform="x64 Debian/Ubuntu (.deb)" ;;
+              *_arm64.deb)   platform="ARM64 Debian/Ubuntu (.deb)" ;;
+              *.x86_64.rpm)  platform="x64 Fedora/RHEL (.rpm)" ;;
+              *.aarch64.rpm) platform="ARM64 Fedora/RHEL (.rpm)" ;;
+              *)             platform="Linux" ;;
+            esac
+            rows+="| [$name]($base/$name) | $platform | [checksum]($base/$name.sha256) |"$'\n'
+          done
+
+          if [ -z "$rows" ]; then
+            echo "Every package is already in the release notes."
+            exit 0
+          fi
+
+          # Put the rows right after the last row of the download table.
+          last=$(grep -n '^| \[' notes.md | tail -n 1 | cut -d: -f1)
+          if [ -z "$last" ]; then
+            echo "::error::No download table in the release notes of $TAG"
+            exit 1
+          fi
+          printf '%s' "$rows" > rows.md
+          sed -i "${last}r rows.md" notes.md
+
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file notes.md
