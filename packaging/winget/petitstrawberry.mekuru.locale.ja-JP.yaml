@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.locale.1.12.0.schema.json
+
+PackageIdentifier: petitstrawberry.mekuru
+PackageVersion: 0.1.0
+PackageLocale: ja-JP
+Publisher: petitstrawberry
+PublisherUrl: https://github.com/petitstrawberry
+PackageName: mekuru
+PackageUrl: https://mekuru.dev
+License: MIT OR Apache-2.0
+LicenseUrl: https://github.com/petitstrawberry/mekuru
+ShortDescription: スライドコンパイラ。
+Description: |-
+  mekuru は Markdown で書いたスライドを PDF・HTML・PNG・PPTX などに出力します。
+  実行ファイル 1 つで動き、ビルドにも発表にも Node.js やブラウザのエンジン
+  （Chromium）は要りません。
+Tags:
+- slides
+- compiler
+- presentation
+- markdown
+ManifestType: locale
+ManifestVersion: 1.12.0

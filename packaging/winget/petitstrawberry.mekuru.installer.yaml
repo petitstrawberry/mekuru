@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.12.0.schema.json
+
+PackageIdentifier: petitstrawberry.mekuru
+PackageVersion: 0.1.0
+InstallerType: zip
+NestedInstallerType: portable
+Installers:
+- Architecture: x64
+  NestedInstallerFiles:
+  - RelativeFilePath: mekuru.exe
+  InstallerUrl: https://github.com/petitstrawberry/mekuru/releases/download/v0.1.0/mekuru-x86_64-pc-windows-msvc.zip
+  InstallerSha256: 6AF35DF8CBC999583E971E3987E8E0C670B3C91577305774B42154607B6B72EA
+ManifestType: installer
+ManifestVersion: 1.12.0

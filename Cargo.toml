@@ -50,3 +50,33 @@ wasmtime = { version = "51.0.1", optional = true, default-features = false, feat
 [profile.dist]
 inherits = "release"
 lto = "thin"
+
+[package.metadata.deb]
+maintainer = "petitstrawberry"
+copyright = "2026, petitstrawberry"
+section = "text"
+priority = "optional"
+depends = []
+extended-description = "mekuru is a slide compiler for compiling slide decks."
+assets = [
+    ["target/release/mekuru", "usr/bin/mekuru", "755"],
+    ["LICENSE-MIT", "usr/share/doc/mekuru/LICENSE-MIT", "644"],
+    ["LICENSE-APACHE", "usr/share/doc/mekuru/LICENSE-APACHE", "644"],
+    ["THIRD-PARTY-NOTICES.md", "usr/share/doc/mekuru/THIRD-PARTY-NOTICES.md", "644"],
+    ["fonts/OFL.txt", "usr/share/doc/mekuru/OFL.txt", "644"],
+  ]
+
+[package.metadata.generate-rpm]
+license = "MIT OR Apache-2.0"
+summary = "Slide compiler."
+url = "https://mekuru.dev"
+vendor = "petitstrawberry"
+auto-req = "no"
+require-sh = false
+assets = [
+    { source = "target/release/mekuru", dest = "/usr/bin/mekuru", mode = "755" },
+    { source = "LICENSE-MIT", dest = "/usr/share/doc/mekuru/LICENSE-MIT", mode = "644", doc = true },
+    { source = "LICENSE-APACHE", dest = "/usr/share/doc/mekuru/LICENSE-APACHE", mode = "644", doc = true },
+    { source = "THIRD-PARTY-NOTICES.md", dest = "/usr/share/doc/mekuru/THIRD-PARTY-NOTICES.md", mode = "644", doc = true },
+    { source = "fonts/OFL.txt", dest = "/usr/share/doc/mekuru/OFL.txt", mode = "644", doc = true },
+  ]
