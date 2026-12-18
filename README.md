@@ -39,7 +39,16 @@ macOS:
 brew install petitstrawberry/tap/mekuru
 ```
 
-Linux・Windows は [GitHub Releases](https://github.com/petitstrawberry/mekuru/releases/latest) から自分の環境のアーカイブをダウンロードして展開し、実行ファイルを PATH の通ったディレクトリに置いてください。
+Linux は [GitHub Releases](https://github.com/petitstrawberry/mekuru/releases/latest) から、Debian・Ubuntu では `.deb`、Fedora・RHEL では `.rpm` をダウンロードしてインストールしてください。
+
+```sh
+sudo apt install ./mekuru_*_amd64.deb      # Debian・Ubuntu（ARM64 は arm64）
+sudo dnf install ./mekuru-*.x86_64.rpm     # Fedora・RHEL（ARM64 は aarch64）
+```
+
+パッケージは自動では更新されません。新しいバージョンが出たら、同じ手順でインストールし直してください。
+
+それ以外の Linux と Windows では、自分の環境のアーカイブをダウンロードして展開し、実行ファイルを PATH の通ったディレクトリに置いてください。
 
 - Linux x86_64: [`mekuru-x86_64-unknown-linux-musl.tar.xz`](https://github.com/petitstrawberry/mekuru/releases/latest/download/mekuru-x86_64-unknown-linux-musl.tar.xz)
 - Linux aarch64: [`mekuru-aarch64-unknown-linux-musl.tar.xz`](https://github.com/petitstrawberry/mekuru/releases/latest/download/mekuru-aarch64-unknown-linux-musl.tar.xz)

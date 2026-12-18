@@ -79,7 +79,11 @@
     <h2 id="start">Get started</h2>
     <p>macOS:</p>
 <pre>brew install petitstrawberry/tap/mekuru</pre>
-    <p>On Linux and Windows, download the archive for your system from <a href="https://github.com/petitstrawberry/mekuru/releases/latest">GitHub Releases</a>, unpack it, and put the executable into a directory on your PATH.</p>
+    <p>On Linux, download the <code>.deb</code> (Debian, Ubuntu) or <code>.rpm</code> (Fedora, RHEL) from <a href="https://github.com/petitstrawberry/mekuru/releases/latest">GitHub Releases</a> and install it.</p>
+<pre>sudo apt install ./mekuru_*_amd64.deb      <span class="c"># Debian, Ubuntu (arm64 on ARM64)</span>
+sudo dnf install ./mekuru-*.x86_64.rpm     <span class="c"># Fedora, RHEL (aarch64 on ARM64)</span></pre>
+    <p>The packages do not update themselves. When a new version is out, install it again the same way.</p>
+    <p>On other Linux systems and on Windows, download the archive for your system, unpack it, and put the executable into a directory on your PATH.</p>
     <ul>
       <li>Linux (x86_64): <a href="https://github.com/petitstrawberry/mekuru/releases/latest/download/mekuru-x86_64-unknown-linux-musl.tar.xz">mekuru-x86_64-unknown-linux-musl.tar.xz</a></li>
       <li>Linux (aarch64): <a href="https://github.com/petitstrawberry/mekuru/releases/latest/download/mekuru-aarch64-unknown-linux-musl.tar.xz">mekuru-aarch64-unknown-linux-musl.tar.xz</a></li>
