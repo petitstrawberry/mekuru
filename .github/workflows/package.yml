@@ -53,6 +53,39 @@ jobs:
           ref: ${{ inputs.tag || github.ref_name }}
           persist-credentials: false
 
+      # A tag cut before the packaging metadata existed (v0.1.0) has no
+      # [package.metadata.deb] / [package.metadata.generate-rpm] in its
+      # Cargo.toml: cargo-generate-rpm then fails ("Missing field:
+      # package.metadata") and cargo-deb silently drops the license
+      # files. Take the metadata tables from this workflow's own commit
+      # and append them to the tag's Cargo.toml. Only package.metadata.*
+      # is copied, so the version, dependencies and Cargo.lock stay
+      # exactly as tagged.
+      - name: Check out packaging metadata from the workflow's commit
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          path: workflow-src
+          sparse-checkout: Cargo.toml
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Add packaging metadata missing from the tag
+        run: |
+          for table in deb generate-rpm; do
+            if grep -q "^\[package\.metadata\.$table\]" Cargo.toml; then
+              continue
+            fi
+            echo "Cargo.toml at this tag has no [package.metadata.$table]; taking it from $GITHUB_SHA"
+            printf '\n' >> Cargo.toml
+            awk -v want="[package.metadata.$table]" '
+              /^\[/ { on = ($0 == want) }
+              on
+            ' workflow-src/Cargo.toml >> Cargo.toml
+          done
+          rm -rf workflow-src
+          sed -n '/^\[package\.metadata\./,$p' Cargo.toml
+
       - name: Determine release tag
         id: tag
         env:
