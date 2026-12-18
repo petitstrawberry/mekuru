@@ -33,40 +33,21 @@ nix run github:petitstrawberry/mekuru -- watch talk.md --html
 
 ## インストール
 
-macOS の場合は Homebrew で入れられます。
+macOS:
 
 ```sh
 brew install petitstrawberry/tap/mekuru
 ```
 
-Linux・Windows の場合は、GitHub Releases からアーカイブをダウンロードして展開し、中にある実行ファイルを PATH の通ったディレクトリに置いてください。
+Linux・Windows は [GitHub Releases](https://github.com/petitstrawberry/mekuru/releases/latest) から自分の環境のアーカイブをダウンロードして展開し、実行ファイルを PATH の通ったディレクトリに置いてください。
 
-- Linux（x86_64）: [`mekuru-x86_64-unknown-linux-musl.tar.xz`](https://github.com/petitstrawberry/mekuru/releases/latest/download/mekuru-x86_64-unknown-linux-musl.tar.xz)
-- Linux（aarch64）: [`mekuru-aarch64-unknown-linux-musl.tar.xz`](https://github.com/petitstrawberry/mekuru/releases/latest/download/mekuru-aarch64-unknown-linux-musl.tar.xz)
-- Windows（x86_64）: [`mekuru-x86_64-pc-windows-msvc.zip`](https://github.com/petitstrawberry/mekuru/releases/latest/download/mekuru-x86_64-pc-windows-msvc.zip)
+- Linux x86_64: [`mekuru-x86_64-unknown-linux-musl.tar.xz`](https://github.com/petitstrawberry/mekuru/releases/latest/download/mekuru-x86_64-unknown-linux-musl.tar.xz)
+- Linux aarch64: [`mekuru-aarch64-unknown-linux-musl.tar.xz`](https://github.com/petitstrawberry/mekuru/releases/latest/download/mekuru-aarch64-unknown-linux-musl.tar.xz)
+- Windows x86_64: [`mekuru-x86_64-pc-windows-msvc.zip`](https://github.com/petitstrawberry/mekuru/releases/latest/download/mekuru-x86_64-pc-windows-msvc.zip)
 
-ダウンロードしたファイルは展開できます。たとえば Linux（x86_64）なら次のとおりです。
+macOS でアーカイブを直接使う場合（`mekuru-aarch64-apple-darwin.tar.xz` / `mekuru-x86_64-apple-darwin.tar.xz`）、初めて実行するときに macOS に止められたら、展開したフォルダで `xattr -d com.apple.quarantine mekuru` を実行してください。
 
-```sh
-tar -xJf mekuru-x86_64-unknown-linux-musl.tar.xz
-# 中にある実行ファイル mekuru を、PATH の通ったディレクトリへ置く（例: ~/.local/bin/）
-```
-
-Windows の場合は zip を展開し、中にある `mekuru.exe` を PATH の通ったディレクトリへ置いてください。
-
-macOS で Homebrew ではなくアーカイブを直接使う場合は、`mekuru-aarch64-apple-darwin.tar.xz`（Apple silicon）または `mekuru-x86_64-apple-darwin.tar.xz`（Intel）も GitHub Releases からダウンロードできます。ダウンロード直後の実行ファイルには quarantine 属性が付くことがあり、そのままでは実行できません。展開した実行ファイルに対して次を実行してください。
-
-```sh
-xattr -d com.apple.quarantine mekuru
-```
-
-Nix の場合は、この flake の `packages.default` を普段の方法（`nix profile`、home-manager、NixOS の設定など）でインストールしてください。
-
-Cargo の場合（開発者向け、Rust 1.97 以降）:
-
-```sh
-cargo install --git https://github.com/petitstrawberry/mekuru
-```
+Nix は flake の `packages.default` を、Cargo（開発者向け、Rust 1.97 以降）は `cargo install --git https://github.com/petitstrawberry/mekuru` を使ってください。
 
 ## Quick Start
 
